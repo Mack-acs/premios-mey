@@ -9,11 +9,21 @@ const SND = (() => {
   return {
     activar: () => ctx(),
     mudo: (m) => { mudo = m; },
-    aplauso(seg = 2.6, fuerza = 1) { for (let i = 0; i < seg * 38; i++) { const t = Math.random() * seg, env = Math.sin(Math.min(1, t / seg) * Math.PI) ** 0.6; ruidoBanda(t, 0.05 + Math.random() * 0.06, 1200 + Math.random() * 2600, 0.8, 0.05 * fuerza * (0.4 + env)); } },
-    redoble(seg = 1.6) { const n = Math.round(seg * 16); for (let i = 0; i < n; i++) ruidoBanda(i * (seg / n), 0.1, 180 + (i / n) * 120, 1.2, 0.08 + (i / n) * 0.12); ruidoBanda(seg, 0.4, 300, 0.7, 0.25); },
-    fanfarria() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => nota(f, i * 0.14, 0.45, "triangle", 0.06)); },
-    abrir() { [392, 523, 659].forEach((f, i) => nota(f, i * 0.09, 0.5, "sine", 0.06)); },
-    tap() { nota(660, 0, 0.12, "sine", 0.05); },
-    pad() { [262, 330, 392, 523].forEach((f) => nota(f, 0, 5, "sine", 0.03)); [294, 370, 440, 587].forEach((f) => nota(f, 4.5, 5, "sine", 0.03)); }
+    palmada(f) { ruidoBanda(0, 0.05, f || 1800 + Math.random() * 1500, 1.4, 0.35); ruidoBanda(0.012, 0.07, 900 + Math.random() * 700, 0.9, 0.2); },
+    // Aplauso de público: muchísimas palmadas cortas, con subida y bajada de intensidad.
+    aplauso(seg = 2.6, fuerza = 1) {
+      const n = Math.round(seg * 70);
+      for (let i = 0; i < n; i++) {
+        const u = Math.random(), t = u * seg, env = Math.sin(u * Math.PI) ** 0.5, c = 1100 + Math.random() * 3200;
+        ruidoBanda(t, 0.03 + Math.random() * 0.035, c, 1.6, 0.14 * fuerza * (0.25 + env * Math.random()));
+        if (Math.random() < 0.35) ruidoBanda(t + 0.01, 0.09, 600 + Math.random() * 600, 0.7, 0.05 * fuerza * env);
+      }
+    },
+    redoble(seg = 1.6) { const n = Math.round(seg * 18); for (let i = 0; i < n; i++) ruidoBanda(i * (seg / n), 0.09, 190 + (i / n) * 90, 1.2, 0.09 + (i / n) * 0.14); ruidoBanda(seg, 0.5, 260, 0.6, 0.3); ruidoBanda(seg, 0.25, 2500, 1, 0.12); },
+    fanfarria() { this.aplauso(1.6, 0.7); },
+    abrir() { ruidoBanda(0, 0.08, 3000, 1.5, 0.12); },
+    tap() { ruidoBanda(0, 0.04, 1600, 1.5, 0.1); },
+    tic(p) { nota(500 + p * 700, 0, 0.1, "sine", 0.05); },
+    pad() {}
   };
 })();

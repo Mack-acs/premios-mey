@@ -30,24 +30,61 @@ async function presentacion() {
   }
   await premio(0);
 }
+const MODOS = ["opciones", "aplaudir", "mantener", "raspar", "deslizar", "aplaudir", "raspar", "mantener", "deslizar"];
+// Cada premio se desbloquea con una interacción distinta de ella.
+function interaccion(p, modo, P) {
+  return new Promise((ok) => {
+    const cont = $(".inter", p);
+    if (modo === "opciones") {
+      cont.innerHTML = '<p class="sub">¿Por qué crees que va a ganar?</p><div class="ops">' + P.ops.map((o, k) => '<button class="op" data-k="' + k + '">' + o + "</button>").join("") + "</div>";
+      cont.querySelectorAll(".op").forEach((b, n) => b.addEventListener("click", () => { SND.tap(); cont.querySelectorAll(".op").forEach((x, j) => { x.disabled = true; x.classList.toggle("elegida", j === n); }); setTimeout(() => ok({}), 600); }));
+    } else if (modo === "aplaudir") {
+      cont.innerHTML = '<p class="sub">El público no se anima solo. Ayúdalo: toca el botón lo más rápido que puedas.</p><div class="medidor"><i id="med"></i></div><button class="grande" id="gr">' + ICO.estrella + '</button><p class="peque" id="ms">Silencio incómodo...</p>';
+      let n = 0; const META = 16, frases = ["Silencio incómodo...", "Alguien aplaude, tímido.", "Ya se están animando.", "¡Esto empieza a prender!", "¡Todos de pie!"];
+      $("#gr").addEventListener("pointerdown", (e) => { n++; SND.palmada(); SND.palmada(); const r = e.target.getBoundingClientRect(); FX.confeti(4, r.left + r.width / 2, r.top); $("#med").style.width = Math.min(100, n / META * 100) + "%"; $("#ms").textContent = frases[Math.min(4, Math.floor(n / META * 5))]; if (n >= META) { $("#gr").disabled = true; SND.aplauso(2, 1.1); setTimeout(() => ok({}), 1400); } });
+    } else if (modo === "mantener") {
+      cont.innerHTML = '<p class="sub">Mantén presionado el sello dorado hasta que se rompa.</p><div class="sello-w"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="#ffffff22" stroke-width="8"/><circle id="ar" cx="60" cy="60" r="54" fill="none" stroke="#ffd56b" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3" transform="rotate(-90 60 60)"/></svg><button class="sello-b" id="sl">' + ICO.estrella + "</button></div>";
+      let prog = 0, tim = null, hecho = false; const ar = $("#ar"), sl = $("#sl");
+      const paso = () => { prog += 0.02; ar.style.strokeDashoffset = 339.3 * (1 - Math.min(1, prog)); sl.style.transform = "scale(" + (1 + prog * 0.15) + ") rotate(" + (Math.random() - 0.5) * prog * 10 + "deg)"; SND.tic(prog); if (prog >= 1 && !hecho) { hecho = true; clearInterval(tim); SND.abrir(); FX.confeti(40, innerWidth / 2, innerHeight * 0.4); setTimeout(() => ok({}), 600); } };
+      const ini = () => { if (!hecho) { clearInterval(tim); tim = setInterval(paso, 40); } }, fin = () => { if (!hecho) { clearInterval(tim); prog = 0; ar.style.strokeDashoffset = 339.3; sl.style.transform = ""; } };
+      sl.addEventListener("pointerdown", ini); ["pointerup", "pointerleave", "pointercancel"].forEach((e) => sl.addEventListener(e, fin));
+    } else if (modo === "raspar") {
+      cont.innerHTML = '<p class="sub">Raspa la tarjeta dorada con el dedo para descubrir quién gana.</p><div class="rasp"><div class="bajo"><span>' + NOMBRE + '</span></div><canvas id="rc" width="300" height="130"></canvas></div>';
+      const cv = $("#rc"), x = cv.getContext("2d"); const g = x.createLinearGradient(0, 0, 300, 130); g.addColorStop(0, "#ffe9a3"); g.addColorStop(0.5, "#d9a53a"); g.addColorStop(1, "#ffe9a3"); x.fillStyle = g; x.fillRect(0, 0, 300, 130);
+      x.fillStyle = "#8a5a10"; x.font = "800 22px Nunito, sans-serif"; x.textAlign = "center"; x.fillText("RASPA AQUÍ", 150, 72); x.globalCompositeOperation = "destination-out";
+      let abajo = false, hecho = false, ult = 0;
+      const raspa = (e) => { if (!abajo || hecho) return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * 300 / r.width, py = (e.clientY - r.top) * 130 / r.height; x.beginPath(); x.arc(px, py, 20, 0, 7); x.fill(); if (Date.now() - ult > 90) { SND.tap(); ult = Date.now(); }
+        if (Date.now() % 4 === 0) { const d = x.getImageData(0, 0, 300, 130).data; let c = 0; for (let k = 3; k < d.length; k += 160) if (d[k] < 40) c++; if (c / (d.length / 160) > 0.5) { hecho = true; cv.style.opacity = 0; SND.aplauso(2.4, 1.2); FX.confeti(120); setTimeout(() => ok({ saltar: true }), 1300); } } };
+      cv.addEventListener("pointerdown", (e) => { abajo = true; cv.setPointerCapture(e.pointerId); raspa(e); }); cv.addEventListener("pointermove", raspa); cv.addEventListener("pointerup", () => (abajo = false));
+    } else {
+      cont.innerHTML = '<p class="sub">Desliza hasta el final para abrir el sobre.</p><input type="range" class="desliza" id="ds" min="0" max="100" value="0"><p class="peque">Despacito, que se está poniendo bueno.</p>';
+      const ds = $("#ds"); let hecho = false, ult = 0;
+      ds.addEventListener("input", () => { const v = +ds.value; if (v - ult > 8) { SND.tic(v / 100); ult = v; } if (v >= 99 && !hecho) { hecho = true; ds.disabled = true; SND.abrir(); setTimeout(() => ok({}), 500); } });
+      ds.addEventListener("change", () => { if (!hecho) { ds.value = 0; ult = 0; } });
+    }
+  });
+}
 async function premio(i) {
-  const P = PREMIOS[i];
-  const p = pantalla('<p class="kick">Premio ' + (i + 1) + " de " + (PREMIOS.length + 1) + " · " + P.cat + '</p><h2>' + P.titulo + '</h2><p class="nom">Nominada: <b>' + NOMBRE + '</b>. Nominada también: <b>' + NOMBRE + '</b>. Y, sorpresa, <b>' + NOMBRE + '</b>.</p><p class="sub">¿Por qué crees que va a ganar?</p><div class="ops">' + P.ops.map((o, k) => '<button class="op" data-k="' + k + '">' + o + "</button>").join("") + "</div>");
-  const k = await new Promise((r) => p.querySelectorAll(".op").forEach((b) => b.addEventListener("click", () => { SND.tap(); r(+b.dataset.k); })));
-  p.querySelectorAll(".op").forEach((b, n) => { b.disabled = true; b.classList.toggle("elegida", n === k); });
-  await esp(500);
-  p.innerHTML = '<p class="kick">' + P.cat + '</p><div class="sobre"><div class="solapa"></div><div class="carta">' + ICO.estrella + '</div></div><p class="sub" id="sus">El sobre, por favor...</p>';
-  SND.redoble(1.7); await esp(2000); $(".sobre", p).classList.add("abierto"); SND.abrir(); await esp(900);
-  $("#sus", p).textContent = "Y el premio es para..."; await esp(1100);
+  const P = PREMIOS[i], modo = MODOS[i];
+  const p = pantalla('<p class="kick">Premio ' + (i + 1) + " de " + (PREMIOS.length + 1) + " · " + P.cat + '</p><h2>' + P.titulo + '</h2><p class="nom">Nominada: <b>' + NOMBRE + '</b>. Nominada también: <b>' + NOMBRE + '</b>. Y, sorpresa, <b>' + NOMBRE + '</b>.</p><div class="inter"></div>');
+  const res = await interaccion(p, modo, P);
+  if (!res.saltar) {
+    p.innerHTML = '<p class="kick">' + P.cat + '</p><div class="sobre"><div class="solapa"></div><div class="carta">' + ICO.estrella + '</div></div><p class="sub" id="sus">El sobre, por favor...</p>';
+    SND.redoble(2); await esp(2300); $(".sobre", p).classList.add("abierto"); SND.abrir(); await esp(900);
+    $("#sus", p).textContent = "Y el premio es para..."; await esp(1100);
+  }
   p.innerHTML = '<p class="kick">' + P.cat + '</p><h2 class="gana">' + NOMBRE + '</h2><div class="trofeo-g">' + ICO.trofeo + '</div><p class="broma">' + P.broma + '</p><p class="texto">' + P.texto + '</p><div class="pie">' + btn(i < PREMIOS.length - 1 ? "Siguiente premio" : "El último premio") + "</div>";
-  SND.fanfarria(); SND.aplauso(2.6); FX.confeti(150); ganar(P.cat);
+  SND.aplauso(3, 1.2); FX.confeti(160); setTimeout(() => FX.confeti(80), 700); ganar(P.cat);
   await esperarBtn(); i < PREMIOS.length - 1 ? await premio(i + 1) : await final();
 }
 function ganar(cat) { ganados++; const t = document.createElement("span"); t.className = "mini"; t.title = cat; t.innerHTML = ICO.trofeo; rep.appendChild(t); }
 async function final() {
-  document.body.classList.add("tenue"); SND.pad();
-  const p = pantalla('<p class="kick">Premio de Honor</p><h2 class="honor">' + FINAL.titulo + '</h2><div class="parr" id="pr"></div><div class="pie" id="pie"></div>', "honor-e");
-  for (let i = 0; i < FINAL.texto.length; i++) { const q = document.createElement("p"); q.className = "rev" + (i === FINAL.texto.length - 1 ? " ultimo" : ""); q.textContent = FINAL.texto[i]; $("#pr").appendChild(q); q.scrollIntoView({ behavior: "smooth", block: "center" }); await esp(3600); }
+  document.body.classList.add("tenue");
+  const p = pantalla('<p class="kick">Premio de Honor</p><h2 class="honor">' + FINAL.titulo + '</h2><p class="sub" id="sus">Las luces bajan. El público guarda silencio.</p>', "honor-e");
+  await esp(2600); $("#sus", p).textContent = "El sobre, por favor..."; SND.redoble(5); await esp(2800); $("#sus", p).textContent = "Y el Premio de Honor es para..."; await esp(2600);
+  SND.aplauso(2.5, 1); FX.confeti(80); p.innerHTML = '<p class="kick">Premio de Honor</p><h2 class="gana">' + NOMBRE + '</h2><h2 class="honor">' + FINAL.titulo + '</h2><div class="parr" id="pr"></div><div class="pie" id="pie"></div>';
+  await esp(2200);
+  for (let i = 0; i < FINAL.texto.length; i++) { const q = document.createElement("p"); q.className = "rev" + (i === FINAL.texto.length - 1 ? " ultimo" : ""); q.textContent = FINAL.texto[i]; $("#pr").appendChild(q); q.scrollIntoView({ behavior: "smooth", block: "center" }); await esp(2200 + FINAL.texto[i].length * 42); }
   $("#pie").innerHTML = btn("Subir al podio", "micro"); await esperarBtn("#pie .btn"); await podio();
 }
 async function podio() {
