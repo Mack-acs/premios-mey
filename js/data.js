@@ -39,7 +39,7 @@ const FINAL = {
   titulo: "Premio de Honor: la persona más importante de mi año",
   texto: [
     "Este último premio no lo decidió el jurado. Lo decidí yo.",
-    "Mey, eres una persona súper importante y especial para mí. Sin filtros: te amo, eres preciosa, eres hermosa, eres lo más bonito que tengo en la vida.",
+    "Mey, eres una persona súper importante y especial para mí. Sin filtros: te amo, eres preciosa, eres hermosa, eres de lo más bonito que tengo en la vida.",
     "Y quiero que lo tengas clarísimo: aunque algún día te surjan dudas, siempre, siempre vas a ser especial para mí.",
     "Jamás te voy a dejar de lado. Nunca te voy a cambiar por nadie. El lugar que tienes en mi corazón es solo tuyo y de nadie más.",
     "Nunca serías mi última opción en nada. Siempre estás presente para mí, eres importante, y siempre voy a pensar en ti primero.",

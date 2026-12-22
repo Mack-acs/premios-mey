@@ -24,6 +24,32 @@ const SND = (() => {
     abrir() { ruidoBanda(0, 0.08, 3000, 1.5, 0.12); },
     tap() { ruidoBanda(0, 0.04, 1600, 1.5, 0.1); },
     tic(p) { nota(500 + p * 700, 0, 0.1, "sine", 0.05); },
-    pad() {}
+    pad() {},
+    // Música de fondo generada en vivo: un tema de gala alegre y, para el final, uno suave.
+    musica(modo) {
+      clearInterval(this._m); this._m = null; if (!modo) return;
+      const a = ctx(); if (!a) return;
+      const gala = modo === "gala", paso = gala ? 60 / 104 / 2 : 60 / 56 / 2; // corchea
+      const ACORDES = gala ? [[48, 55, 60, 64, 67], [45, 52, 57, 60, 64], [50, 57, 62, 65, 69], [43, 50, 55, 59, 62]] : [[48, 55, 64, 67, 71], [45, 52, 60, 64, 67], [41, 48, 57, 60, 65], [43, 50, 59, 62, 67]];
+      const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+      let t = a.currentTime + 0.1, k = 0;
+      const sonar = (n, t0, dur, tipo, vol) => { if (mudo) return; const o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.value = hz(n); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05); };
+      const tocar = () => {
+        while (t < a.currentTime + 0.8) {
+          const compas = Math.floor(k / 8) % 4, pos = k % 8, ac = ACORDES[compas];
+          if (gala) {
+            if (pos % 4 === 0) sonar(ac[0], t, paso * 3.2, "triangle", 0.07);
+            if (pos % 2 === 1) { sonar(ac[2] + 12, t, paso * 0.9, "sine", 0.025); sonar(ac[3] + 12, t, paso * 0.9, "sine", 0.02); }
+            if (pos === 0) ac.slice(1).forEach((n) => sonar(n, t, paso * 7, "sine", 0.018));
+            if (Math.random() < 0.6) { const n = ac[1 + Math.floor(Math.random() * 4)] + 12 + (Math.random() < 0.3 ? 12 : 0); sonar(n, t, paso * 1.6, "triangle", 0.035); sonar(n + 12, t, paso * 1.2, "sine", 0.012); }
+          } else {
+            if (pos === 0) { sonar(ac[0], t, paso * 8, "sine", 0.06); ac.slice(1).forEach((n) => sonar(n, t, paso * 8, "sine", 0.015)); }
+            sonar(ac[1 + (pos % 4)] + 12, t, paso * 3, "sine", 0.04); sonar(ac[1 + (pos % 4)] + 24, t, paso * 2, "sine", 0.012);
+          }
+          t += paso; k++;
+        }
+      };
+      tocar(); this._m = setInterval(tocar, 250);
+    }
   };
 })();

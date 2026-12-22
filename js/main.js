@@ -19,9 +19,10 @@ function esperarBtn(sel) { return new Promise((r) => { const b = $(sel || ".btn"
 async function escribir(el, txt, vel = 22) { el.textContent = ""; for (const ch of txt) { el.textContent += ch; await esp(vel); } }
 
 async function inicio() {
+  SND.musica(null);
   cort.classList.remove("abierta"); document.body.classList.remove("show", "tenue"); rep.innerHTML = ""; ganados = 0;
   pantalla('<p class="kick">Una ceremonia única</p><h1>Los Premios <span>Mey</span></h1><p class="sub">Edición de Navidad</p><div class="estrellas-t"><i></i><i></i><i></i></div>' + btn("Abrir el telón", "estrella"));
-  await esperarBtn(); SND.activar(); SND.abrir(); cort.classList.add("abierta"); document.body.classList.add("show"); esc.innerHTML = ""; await esp(1800); SND.aplauso(2.4, 0.8); FX.confeti(60); await esp(1200); await presentacion();
+  await esperarBtn(); SND.activar(); SND.abrir(); SND.musica("gala"); cort.classList.add("abierta"); document.body.classList.add("show"); esc.innerHTML = ""; await esp(1800); SND.aplauso(2.4, 0.8); FX.confeti(60); await esp(1200); await presentacion();
 }
 async function presentacion() {
   const p = pantalla('<div class="presentador"><div class="mic">' + ICO.micro + '</div><span>El presentador</span></div><p class="habla" id="hb"></p><div class="pie">' + btn("Continuar") + "</div>");
@@ -79,7 +80,7 @@ async function premio(i) {
 }
 function ganar(cat) { ganados++; const t = document.createElement("span"); t.className = "mini"; t.title = cat; t.innerHTML = ICO.trofeo; rep.appendChild(t); }
 async function final() {
-  document.body.classList.add("tenue");
+  document.body.classList.add("tenue"); SND.musica("suave");
   const p = pantalla('<p class="kick">Premio de Honor</p><h2 class="honor">' + FINAL.titulo + '</h2><p class="sub" id="sus">Las luces bajan. El público guarda silencio.</p>', "honor-e");
   await esp(2600); $("#sus", p).textContent = "El sobre, por favor..."; SND.redoble(5); await esp(2800); $("#sus", p).textContent = "Y el Premio de Honor es para..."; await esp(2600);
   SND.aplauso(2.5, 1); FX.confeti(80); p.innerHTML = '<p class="kick">Premio de Honor</p><h2 class="gana">' + NOMBRE + '</h2><h2 class="honor">' + FINAL.titulo + '</h2><div class="parr" id="pr"></div><div class="pie" id="pie"></div>';
@@ -89,7 +90,7 @@ async function final() {
 }
 async function podio() {
   const p = pantalla('<p class="kick">Tu discurso</p><h2>Sube al podio</h2><p class="sub">' + FINAL.discurso + '</p><textarea id="dis" rows="5" maxlength="400" placeholder="Gracias a mi mamá, a mis amigas, a mis gatos..."></textarea><div class="pie">' + btn("Dar mi discurso", "micro") + "</div>");
-  await esperarBtn(); discurso = $("#dis", p).value.trim(); document.body.classList.remove("tenue"); document.body.classList.add("show");
+  await esperarBtn(); discurso = $("#dis", p).value.trim(); document.body.classList.remove("tenue"); document.body.classList.add("show"); SND.musica("gala");
   SND.fanfarria(); SND.aplauso(6, 1.4); FX.confeti(220); FX.lluvia(110); setTimeout(() => FX.confeti(160), 1500);
   pantalla('<p class="kick">Ovación</p><h2 class="gana">¡' + NOMBRE + '!</h2><div class="trofeo-g grande">' + ICO.trofeo + '</div><p class="broma">' + FINAL.ovacion + "</p>");
   await esp(4200); await cierre();
@@ -98,7 +99,7 @@ async function cierre() {
   const p = pantalla('<p class="kick">Tu trofeo</p><h2>Premio de Honor</h2><p class="texto">' + FINAL.cierre + '</p><div class="pie">' + btn("Guardar mi trofeo", "bajar") + btn("Cerrar el telón", "estrella", "sec") + btn("Ver la ceremonia otra vez", "", "sec") + "</div>");
   const [a, b, c] = p.querySelectorAll(".btn");
   a.addEventListener("click", () => trofeoImg()); c.addEventListener("click", () => inicio());
-  b.addEventListener("click", async () => { cort.classList.remove("abierta"); SND.aplauso(2, 0.7); await esp(2200); pantalla('<h1 class="fin">Feliz Navidad,<br><span>' + NOMBRE + "</span></h1>"); FX.lluvia(60); });
+  b.addEventListener("click", async () => { cort.classList.remove("abierta"); SND.musica(null); SND.aplauso(2, 0.7); await esp(2200); pantalla('<h1 class="fin">Feliz Navidad,<br><span>' + NOMBRE + "</span></h1>"); FX.lluvia(60); });
 }
 function trofeoImg() {
   const W = 900, H = 1200, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
@@ -120,3 +121,7 @@ function trofeoImg() {
   m.querySelector("button").addEventListener("click", () => m.remove()); document.body.appendChild(m);
 }
 inicio();
+
+// Decoración: marquesinas con bombillas y chispas flotantes.
+(() => { const mq = (c) => { const d = document.createElement("div"); d.className = "marq " + c; d.innerHTML = "<i></i>".repeat(22); document.body.appendChild(d); }; mq("arr"); mq("aba");
+  const ch = document.createElement("div"); ch.id = "chispas"; for (let i = 0; i < 18; i++) { const e = document.createElement("i"); e.style.cssText = "left:" + Math.random() * 100 + "%;animation-delay:" + (-Math.random() * 14) + "s;animation-duration:" + (10 + Math.random() * 10) + "s;--s:" + (0.5 + Math.random()) + ";--c:" + ["#ffd56b", "#ff8fb1", "#6ee7d8", "#c9a0ff"][i % 4]; ch.appendChild(e); } document.body.appendChild(ch); })();
